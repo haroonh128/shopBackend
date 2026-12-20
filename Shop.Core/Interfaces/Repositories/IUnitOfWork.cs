@@ -13,7 +13,6 @@ namespace Shop.Core.Interfaces.Repositories
         IPackageModuleRepository PackageModules { get; }
         IProductRepository Products { get; }
         IAddressRepository Addresses { get; }
-        IStoreItemRepository StoreItems { get; }
         IMeasurementRepository Measurements { get; }
         IOrderRepository Orders { get; }
         IClientRepository Clients { get; }

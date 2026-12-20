@@ -21,7 +21,6 @@ namespace Shop.Infrastructure.UnitOfWork
         private IPackageModuleRepository? _packageModuleRepository;
         private IProductRepository? _productRepository;
         private IAddressRepository? _addressRepository;
-        private IStoreItemRepository? _storeItemRepository;
         private IMeasurementRepository? _measurementRepository;
         private IOrderRepository? _orderRepository;
         private IClientRepository? _clientRepository;
@@ -77,8 +76,6 @@ namespace Shop.Infrastructure.UnitOfWork
 
         public IAddressRepository Addresses =>
             _addressRepository ??= new AddressRepository(_context);
-
-        public IStoreItemRepository StoreItems => _storeItemRepository ??= new StoreItemRepository(_context);
 
         public IMeasurementRepository Measurements =>
             _measurementRepository ??= new MeasurementRepository(_context);
