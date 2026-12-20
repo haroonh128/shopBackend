@@ -27,6 +27,15 @@ namespace ShopBackend.Controllers
             return Ok(result);
         }
 
+        [HttpGet("active-patients")]
+        [ProducesResponseType(typeof(BaseResponse<ActivePatientListResponse>), StatusCodes.Status200OK)]
+        public async Task<IActionResult> GetActivePatients()
+        {
+            var result = await _consultationService.GetActivePatientsAsync(GetUserId());
+            if (!result.Success) return BadRequest(result);
+            return Ok(result);
+        }
+
         [HttpGet("{id:guid}")]
         [ProducesResponseType(typeof(BaseResponse<ConsultationDetailsResponse>), StatusCodes.Status200OK)]
         public async Task<IActionResult> GetById(Guid id)

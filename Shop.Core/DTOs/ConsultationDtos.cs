@@ -40,6 +40,23 @@ namespace Shop.Core.DTOs
         public bool Overdue { get; set; }
     }
 
+    public class ActivePatientListResponse
+    {
+        public bool DoctorLinked { get; set; }
+        public string? DoctorName { get; set; }
+        public string? Notice { get; set; }
+        public List<ActivePatientListItemResponse> Items { get; set; } = new();
+    }
+
+    public class ActivePatientListItemResponse
+    {
+        public Guid PatientId { get; set; }
+        public string PatientName { get; set; } = string.Empty;
+        public string PatientMRNumber { get; set; } = string.Empty;
+        public string ContactNumber { get; set; } = string.Empty;
+        public DateTime? LastVisitDate { get; set; }
+    }
+
     public class ConsultationVitalsDto
     {
         public decimal? Temperature { get; set; }

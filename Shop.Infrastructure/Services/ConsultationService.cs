@@ -166,6 +166,91 @@ namespace Shop.Infrastructure.Services
             }
         }
 
+        public async Task<BaseResponse<ActivePatientListResponse>> GetActivePatientsAsync(Guid userId)
+        {
+            try
+            {
+                var practice = await _practiceService.GetOrCreatePracticeEntityAsync(userId);
+                var doctors = (await _unitOfWork.Doctors.GetByPracticeIdAsync(practice.Id))
+                    .Where(d => d.Active && !d.IsDeleted)
+                    .ToList();
+
+                var linked = doctors.Where(d => d.UserId == userId).ToList();
+                Doctor? doctor = linked.Count == 1 ? linked[0] : null;
+                if (doctor == null && linked.Count == 0 && doctors.Count == 1)
+                    doctor = doctors[0];
+
+                if (doctor == null)
+                {
+                    var notice = doctors.Count == 0
+                        ? "Add a doctor before updates can be sent."
+                        : "This login is not linked to one doctor. Updates go only to patients of the doctor tied to the signed-in account.";
+                    return BaseResponse<ActivePatientListResponse>.SuccessResponse(new ActivePatientListResponse
+                    {
+                        DoctorLinked = false,
+                        Notice = notice
+                    });
+                }
+
+                var consultations = (await _unitOfWork.Consultations.FindAsync(c =>
+                        c.PracticeId == practice.Id && c.DoctorId == doctor.Id && !c.IsDeleted))
+                    .ToList();
+
+                var latestByPatient = consultations
+                    .GroupBy(c => c.PatientId)
+                    .Select(g => g
+                        .OrderByDescending(c => c.VisitDate)
+                        .ThenByDescending(c => c.CreatedAt)
+                        .First())
+                    .ToList();
+
+                if (latestByPatient.Count == 0)
+                {
+                    return BaseResponse<ActivePatientListResponse>.SuccessResponse(new ActivePatientListResponse
+                    {
+                        DoctorLinked = true,
+                        DoctorName = doctor.FullName,
+                        Items = new List<ActivePatientListItemResponse>()
+                    });
+                }
+
+                var patientIds = latestByPatient.Select(c => c.PatientId).Distinct().ToList();
+                var patients = (await _unitOfWork.Patients.FindAsync(p =>
+                        p.PracticeId == practice.Id && patientIds.Contains(p.Id) && p.Active && !p.IsDeleted))
+                    .ToDictionary(p => p.Id);
+
+                var items = new List<ActivePatientListItemResponse>();
+                foreach (var consultation in latestByPatient)
+                {
+                    if (!patients.TryGetValue(consultation.PatientId, out var patient))
+                        continue;
+
+                    items.Add(new ActivePatientListItemResponse
+                    {
+                        PatientId = patient.Id,
+                        PatientName = patient.FullName,
+                        PatientMRNumber = patient.MRNumber,
+                        ContactNumber = patient.ContactNumber,
+                        LastVisitDate = consultation.VisitDate
+                    });
+                }
+
+                items = items.OrderBy(i => i.PatientName).ToList();
+
+                return BaseResponse<ActivePatientListResponse>.SuccessResponse(new ActivePatientListResponse
+                {
+                    DoctorLinked = true,
+                    DoctorName = doctor.FullName,
+                    Items = items
+                });
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Error listing active patients for user {UserId}", userId);
+                return BaseResponse<ActivePatientListResponse>.ErrorResponse("An error occurred", new List<string> { ex.Message });
+            }
+        }
+
         public async Task<BaseResponse<ConsultationDetailsResponse>> GetByIdAsync(Guid userId, Guid id)
         {
             try
